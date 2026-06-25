@@ -1,24 +1,42 @@
+import os
 import telebot
 import instaloader
 from datetime import datetime
 
-print("[*] OSINT Daemon Active. Initialize session and trigger /start on the administrative node.")
+# === CONFIGURATION LAYER ===
+# ⚠️ Apne values yahan bracket ke andar daal do bhai
+TOKEN = "YOUR_TELEGRAM_BOT_TOKEN" 
+DUMMY_USER = "username dalo "
 
-TOKEN = "7429151094:AAFJH9v3INrCcP4uU_CCAVEdjN3PMzTSXPc"
+# 🍪 Chrome/Kiwi browser se nikali hui cookies yahan paste karo
+SESSION_ID = "YOUR_SESSION_ID_HERE"
+CSRF_TOKEN = "YOUR_CSRF_TOKEN_HERE"
+
+print("[*] OSINT Daemon Active. Initialize session and trigger /start on the administrative node.")
 bot = telebot.TeleBot(TOKEN)
 
 def get_instagram_info(username):
     loader = instaloader.Instaloader()
     try:
-        # Initializing target node data resolution via public social graph endpoints
+        # Injecting Chrome session parameters directly to bypass the 403 / Checkpoint Wall
+        loader.context._session.cookies.set("sessionid", SESSION_ID, domain=".instagram.com")
+        loader.context._session.cookies.set("csrftoken", CSRF_TOKEN, domain=".instagram.com")
+        loader.context.username = DUMMY_USER
+        
+        print(f"[*] Session cookies injected for proxy entity: {DUMMY_USER}. Scraping...")
+        
+        # Resolving target node data graph post-authentication
         profile = instaloader.Profile.from_username(loader.context, username)
+        
         info = {
             "👤 Target Username": profile.username,
-            "📛 Full Name Matrix": profile.full_name,
+            "📛 Full Name Matrix": profile.full_name if profile.full_name else "Null Descriptor",
+            "🆔 Profile Network ID": profile.profile_id,
             "👥 Follower Metrics": profile.followers,
             "➡️ Following Metrics": profile.followees,
             "📸 Media Count Node": profile.mediacount,
             "📝 Biography Structure": profile.biography or "Null Descriptor",
+            "🔒 Account Integrity": "Private" if profile.is_private else "Public",
             "🔗 Direct Resource URI": f"https://instagram.com/{profile.username}"
         }
         return info
@@ -40,15 +58,16 @@ def send_welcome(message):
 @bot.message_handler(func=lambda m: True)
 def handle_username(message):
     username = message.text.strip().replace("@", "")
-    bot.send_message(message.chat.id, f"🔍 Running recursive target profiling query for string vector: @{username}")
+    bot.send_message(message.chat.id, f"🔍 Running authenticated cookie-routing query for string vector: @{username}")
     
-    # Executing external metadata extraction logic
+    # Executing localized metadata extraction architecture
     info = get_instagram_info(username)
-    response = "📊 *METADATA EXTRACTION MATRIX LOGS*\n========================================\n"
-    response += "\n".join(f"{k}: `{v}`" for k, v in info.items())
+    
+    response = "📊 *METADATA EXTRACTION MATRIX LOGS*\n========================================\n\n"
+    response += "\n".join(f"*{k}* : `{v}`" for k, v in info.items())
     
     bot.send_message(message.chat.id, response, parse_mode='Markdown')
 
 if __name__ == '__main__':
     bot.polling()
-                     
+    
